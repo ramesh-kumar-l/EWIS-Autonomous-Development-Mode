@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install *)",
+      "Bash(python -m pytest tests/unit/ -v)",
+      "Bash(git add *)",
+      "Bash(python -m pytest tests/unit/test_ingestion.py -v --tb=short)",
+      "Bash(python -m pytest tests/unit/ -v --tb=short)",
+      "Bash(git commit -m ' *)",
+      "Bash(python -m pytest tests/unit/test_intelligence.py -v)",
+      "Bash(python -m pytest tests/unit/test_intelligence.py -v --tb=short)",
+      "Bash(python -m pytest --tb=short -q)",
+      "Bash(python -m pytest tests/unit/test_retrieval.py -v)",
+      "Bash(python -m pytest tests/unit/test_playbooks.py -v)",
+      "Bash(python -m pytest tests/unit/test_observability.py -v)",
+      "Bash(python -m pytest tests/ -q)",
+      "Bash(python -m pytest tests/unit/test_cli.py -x --tb=short -q)",
+      "Bash(python -c ' *)"
+    ]
+  }
+}
