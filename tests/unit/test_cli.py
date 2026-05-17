@@ -9,6 +9,7 @@ at the CLI boundary.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -334,18 +335,21 @@ class TestSearch:
 
 class TestExport:
     def _ingest_and_get_id(self, runner: CliRunner, cli_env: dict) -> str | None:
-        """Ingest enough activity to produce a workflow, return its ID."""
+        """Ingest enough activity to produce a workflow, return its full UUID."""
         for cmd in ["kubectl get nodes", "kubectl describe nodes", "kubectl top nodes"]:
             invoke(runner, ["ingest", "terminal", cmd], cli_env)
-        result = invoke(runner, ["workflows", "list"], cli_env)
-        if "No workflows" in result.output:
+        list_result = invoke(runner, ["workflows", "list"], cli_env)
+        if "No workflows" in list_result.output:
             return None
-        lines = result.output.splitlines()
-        for line in lines:
-            parts = line.split()
-            if parts and len(parts[0]) == 8 and all(c in "0123456789abcdef-" for c in parts[0]):
-                return parts[0]
-        return None
+        short_match = re.search(r"\b([0-9a-f]{8})\b", list_result.output)
+        if short_match is None:
+            return None
+        show_result = invoke(runner, ["workflows", "show", short_match.group(1)], cli_env)
+        uuid_match = re.search(
+            r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
+            show_result.output,
+        )
+        return uuid_match.group(1) if uuid_match else None
 
     def test_invalid_uuid(self, runner: CliRunner, cli_env: dict) -> None:
         result = runner.invoke(cli, ["export", "not-a-valid-uuid"], env=cli_env)
@@ -444,15 +448,10 @@ class TestWorkflows:
         list_result = invoke(runner, ["workflows", "list"], cli_env)
         if "No workflows" in list_result.output:
             pytest.skip("No workflow produced")
-        lines = list_result.output.splitlines()
-        short_id = None
-        for line in lines:
-            parts = line.split()
-            if parts and len(parts[0]) == 8 and all(c in "0123456789abcdef-" for c in parts[0]):
-                short_id = parts[0]
-                break
-        if short_id is None:
+        match = re.search(r"\b([0-9a-f]{8})\b", list_result.output)
+        if match is None:
             pytest.skip("Could not parse short ID from list output")
+        short_id = match.group(1)
         result = invoke(runner, ["workflows", "show", short_id], cli_env)
         assert result.exit_code == 0
         assert "Name:" in result.output

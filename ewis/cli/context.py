@@ -5,59 +5,43 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, text as sql_text
-
 from ewis.config.settings import EWISConfig
 from ewis.retrieval.engine import RetrievalEngine
 from ewis.retrieval.index import KeywordIndex
 from ewis.retrieval.ranking import RetrievalConfig
-from ewis.storage.abstractions import Base
 from ewis.storage.sqlite import SQLiteActivityStore, SQLiteWorkflowStore
-
-
-def _build_engine(db_path: Path) -> Engine:
-    """Create a WAL-mode SQLite engine and initialize schema."""
-    engine = create_engine(
-        f"sqlite:///{db_path}",
-        echo=False,
-        connect_args={"check_same_thread": False},
-    )
-    with engine.connect() as conn:
-        conn.execute(sql_text("PRAGMA journal_mode=WAL"))
-        conn.execute(sql_text("PRAGMA foreign_keys=ON"))
-    Base.metadata.create_all(engine)
-    return engine
 
 
 @dataclass
 class CLIContext:
     """Lazily-initialized runtime context shared across all CLI commands.
 
-    Engine and stores are created on first access to avoid unnecessary
-    database connections when the user runs --help.
+    Stores are created on first access to avoid unnecessary database
+    connections when the user runs --help.
     """
 
     config: EWISConfig
-    _engine: Engine | None = field(default=None, init=False, repr=False)
     _activity_store: SQLiteActivityStore | None = field(default=None, init=False, repr=False)
     _workflow_store: SQLiteWorkflowStore | None = field(default=None, init=False, repr=False)
+    _dirs_ensured: bool = field(default=False, init=False, repr=False)
 
-    def _ensure_engine(self) -> Engine:
-        if self._engine is None:
+    def _ensure_dirs(self) -> None:
+        if not self._dirs_ensured:
             self.config.ensure_directories()
-            self._engine = _build_engine(self.config.storage.db_path)
-        return self._engine
+            self._dirs_ensured = True
 
     @property
     def activity_store(self) -> SQLiteActivityStore:
         if self._activity_store is None:
-            self._activity_store = SQLiteActivityStore(self._ensure_engine())
+            self._ensure_dirs()
+            self._activity_store = SQLiteActivityStore(self.config.storage.db_path)
         return self._activity_store
 
     @property
     def workflow_store(self) -> SQLiteWorkflowStore:
         if self._workflow_store is None:
-            self._workflow_store = SQLiteWorkflowStore(self._ensure_engine())
+            self._ensure_dirs()
+            self._workflow_store = SQLiteWorkflowStore(self.config.storage.db_path)
         return self._workflow_store
 
     @property
