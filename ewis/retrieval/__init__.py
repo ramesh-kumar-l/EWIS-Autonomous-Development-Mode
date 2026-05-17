@@ -11,6 +11,13 @@ Public API::
     engine.index_workflow(workflow)
     results = engine.search(SearchQuery(query="deploy service to production"))
 
+Optional ML-powered vector search (requires ``pip install ewis[ml]``)::
+
+    from ewis.retrieval import FaissVectorIndex
+
+    vector_index = FaissVectorIndex()
+    engine = RetrievalEngine(store, keyword_index, vector_index=vector_index)
+
 All search is local — no network calls, no cloud uploads.
 """
 
@@ -23,4 +30,12 @@ __all__ = [
     "HybridRankingEngine",
     "RetrievalConfig",
     "RetrievalEngine",
+    "FaissVectorIndex",
 ]
+
+# FaissVectorIndex is imported lazily so the base package loads without ml deps.
+def __getattr__(name: str):
+    if name == "FaissVectorIndex":
+        from ewis.retrieval.faiss_index import FaissVectorIndex
+        return FaissVectorIndex
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

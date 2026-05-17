@@ -19,7 +19,9 @@
       "Bash(python -m pytest tests/unit/test_cli.py::TestIngestTerminal::test_success -x --tb=long -q)",
       "Bash(python -m pytest tests/unit/test_cli.py::TestIngestTerminal::test_success -x --tb=long -s)",
       "Bash(python -m pytest tests/unit/test_cli.py -v --tb=short)",
-      "Bash(python -m pytest tests/unit/test_cli.py -v --tb=short -q)"
+      "Bash(python -m pytest tests/unit/test_cli.py -v --tb=short -q)",
+      "Bash(Test-Path *)",
+      "Bash(python -m pytest tests/integration/test_pipeline.py -v --tb=short)"
     ]
   }
 }
